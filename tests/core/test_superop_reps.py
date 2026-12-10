@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from qutip import (
-    Qobj, basis, identity, sigmax, sigmay, qeye, create, rand_super,
+    Qobj, basis, identity, sigmax, sigmay, sigmaz, qeye, create, rand_super,
     rand_super_bcsz, rand_dm, tensor, super_tensor, kraus_to_choi,
     kraus_to_super, to_super, to_superpauli, superpauli_to_super, to_choi,
     to_kraus, to_chi, to_stinespring, operator_to_vector, vector_to_operator,
@@ -348,6 +348,34 @@ class TestSuperopReps:
         assert qobj.iscp == shouldcp
         assert qobj.istp == shouldtp
         assert qobj.iscptp == (shouldcp and shouldtp)
+
+    @pytest.mark.parametrize(['qobj', 'shouldcp', 'shouldtp'], [
+        pytest.param(identity(2), True, True, id="Identity"),
+        pytest.param(sigmax(), True, True, id="Pauli X"),
+        pytest.param(
+            tensor(sigmax(), identity(2)), True, True, id="bipartite system",
+        ),
+        pytest.param(
+            S_U, True, True, id="linear combination of bip. unitaries",
+        ),
+        pytest.param(
+            kraus_to_super([np.sqrt(0.7) * qeye(2), np.sqrt(0.1) * sigmax(),
+                            np.sqrt(0.1) * sigmay(), np.sqrt(0.1) * sigmaz()]),
+            True, True, id="depolarizing channel",
+        ),
+        pytest.param(ptr_swap, False, True, id="partial transpose map"),
+        pytest.param(subnorm_map, True, False, id="subnorm map"),
+    ])
+    def test_known_iscptp_chi(self, qobj, shouldcp, shouldtp):
+        """
+        Superoperator: iscp, istp and iscptp give the same answer for the
+        chi representation as for the map itself.
+        """
+        chi = to_chi(qobj)
+        assert chi.superrep == "chi"
+        assert chi.iscp == shouldcp
+        assert chi.istp == shouldtp
+        assert chi.iscptp == (shouldcp and shouldtp)
 
     def test_choi_tr(self, dimension):
         """

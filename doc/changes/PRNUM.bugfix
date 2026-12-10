@@ -1,0 +1,1 @@
+Fixed `Qobj.istp` and `Qobj.iscptp` always returning False for superoperators in the chi representation (from `to_chi`), even for trace-preserving maps such as the identity. The chi matrix is now converted to its Choi form before the trace-preservation check.
